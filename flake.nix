@@ -53,8 +53,6 @@
       # and doesn't port to Mach-O). Windows still uses ./multicall.nix. zip
       # builds no shared lib, so no --disable-shared dance is needed on darwin.
       build = pkgs: pkgs.pkgsStatic.zip;
-      windowsBuild = pkgs:
-        import ./multicall.nix { lib = pkgs.lib // ulib; }
-          { inherit pkgs winTable; zip = (ulib.cosmoStaticCross pkgs).zip; };
+      windowsBuild = import ./cosmo.nix { inherit ulib winTable; };
     };
 }
