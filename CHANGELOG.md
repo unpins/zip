@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The ppc64le and riscv64 binaries now have ZIP64 and large-file support
+  (`zip -v` lists `ZIP64_SUPPORT`); before, they could not create archives or
+  entries past 4 GiB.
+
 ## [3.0-2] - 2026-09-26
 
 ### Fixed

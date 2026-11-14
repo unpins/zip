@@ -33,9 +33,10 @@
     ulib.mkStandaloneFlake {
       inherit self;
       name = "zip";
-      # `zip -v` prints the Info-ZIP banner on every platform.
+      # `zip -v` lists the compile options; ZIP64_SUPPORT among them is the
+      # regression test for the large-file fix below.
       smoke = [ "-v" ];
-      smokePattern = "Info-ZIP";
+      smokePattern = "ZIP64_SUPPORT";
 
       # Build via the unpin-llvm engine + emit a bitcode multicall module. The
       # standalone self-folds zip + zipnote/zipcloak/zipsplit into one
@@ -52,7 +53,14 @@
       # coreutils — no hand-rolled ld-r/objcopy fold (that recipe is ELF-only
       # and doesn't port to Mach-O). Windows still uses ./multicall.nix. zip
       # builds no shared lib, so no --disable-shared dance is needed on darwin.
-      build = pkgs: pkgs.pkgsStatic.zip;
+      #
+      # unix/configure grants LARGE_FILE_SUPPORT (and with it ZIP64_SUPPORT) only
+      # if it can RUN a ./conftest, so the crosses CI cannot execute (ppc64le,
+      # riscv64) came out unable to write archives past 4 GiB. musl's off_t is
+      # always 64-bit, so the probe's answer is known: set it outright.
+      build = pkgs: pkgs.pkgsStatic.zip.overrideAttrs (o: {
+        NIX_CFLAGS_COMPILE = (o.NIX_CFLAGS_COMPILE or "") + " -DLARGE_FILE_SUPPORT";
+      });
       windowsBuild = import ./cosmo.nix { inherit ulib winTable; };
     };
 }

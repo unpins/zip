@@ -55,10 +55,9 @@ The [Releases](https://github.com/unpins/zip/releases) page has standalone binar
 - Info-ZIP ships four separate executables; they are post-linked into a single
   multicall `zip` binary (`zipcloak`, `zipnote`, `zipsplit` dispatch by
   `argv[0]`). Without an installed alias, run them as `zip zipnote …` etc.
-- **ZIP64 / large files forced on.** Info-ZIP's `configure` detects large-file
-  and 32-bit UID/GID support by *running* a probe, which can't run when
-  cross-compiling — so those flags are set unconditionally (all targets have
-  64-bit `off_t` and 32-bit ids).
+- **ZIP64 / large files forced on.** Info-ZIP's `configure` grants large-file
+  support only if it can *run* a probe, which a cross build can't, so it is set
+  unconditionally (every target has a 64-bit `off_t`).
 - **Windows** is built with [Cosmopolitan](https://github.com/jart/cosmopolitan)
   rather than mingw: Info-ZIP's `unix/Makefile` is Unix-only (`ttyio.c` needs
   `<sys/ioctl.h>`), and its separate `win32` makefile is a different port.
