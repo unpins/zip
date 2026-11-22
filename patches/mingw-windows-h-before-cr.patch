@@ -1,0 +1,16 @@
+zip.h defines CR (and LF) as macros before the win32 sources include
+<windows.h>, and current mingw-w64 headers name a bit-field CR in the ARM64
+unwind struct of <winnt.h>. Include <windows.h> from win32/osdep.h, which
+zip.h reads before those macros.
+
+--- a/win32/osdep.h
++++ b/win32/osdep.h
+@@ -50,6 +50,8 @@
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <io.h>
++/* Before zip.h defines CR/LF: current <winnt.h> has struct fields named CR. */
++#include <windows.h>
+ 
+ #ifndef MSDOS
+ /*

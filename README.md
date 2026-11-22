@@ -58,8 +58,6 @@ The [Releases](https://github.com/unpins/zip/releases) page has standalone binar
 - **ZIP64 / large files forced on.** Info-ZIP's `configure` grants large-file
   support only if it can *run* a probe, which a cross build can't, so it is set
   unconditionally (every target has a 64-bit `off_t`).
-- **Windows** is built with [Cosmopolitan](https://github.com/jart/cosmopolitan)
-  rather than mingw: Info-ZIP's `unix/Makefile` is Unix-only (`ttyio.c` needs
-  `<sys/ioctl.h>`), and its separate `win32` makefile is a different port.
+- **Windows** is built with Info-ZIP's own MinGW makefile (`win32/makefile.gcc`).
 - **Tests:** Info-ZIP zip ships no automated `make check` suite, so there is nothing to wire; the release smoke test runs `zip -v`.
 

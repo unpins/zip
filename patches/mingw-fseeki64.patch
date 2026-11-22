@@ -1,0 +1,36 @@
+On MinGW, zfseeko() fflush()es the FILE and moves the fd underneath it with
+_lseeki64(), and zftello() reads fgetpos(). The UCRT keeps the read buffer
+across that fflush, so every read after a seek returns stale bytes: zip -sf,
+zipnote and zipsplit find no entries in a valid archive. Use the CRT's
+_fseeki64()/_ftelli64() instead.
+
+--- a/tailor.h
++++ b/tailor.h
+@@ -594,13 +594,9 @@
+ #     define zfstat _fstati64
+ #     define zlstat lstat
+ 
+-      /* 64-bit fseeko */
+-      /* function in win32.c */
+-      int zfseeko OF((FILE *, zoff_t, int));
+-
+-      /* 64-bit ftello */
+-      /* function in win32.c */
+-      zoff_t zftello OF((FILE *));
++      /* 64-bit fseeko/ftello: the CRT's own, buffer-aware */
++#     define zfseeko _fseeki64
++#     define zftello _ftelli64
+ 
+       /* 64-bit fopen */
+ #     define zfopen fopen
+--- a/win32/win32i64.c
++++ b/win32/win32i64.c
+@@ -35,7 +35,7 @@
+  * 9/25/04 EG
+  */
+ 
+-#if defined(LARGE_FILE_SUPPORT) && !defined(__CYGWIN__)
++#if defined(LARGE_FILE_SUPPORT) && !defined(__CYGWIN__) && !defined(__MINGW32__)
+ 
+ /* 64-bit buffered ftello
+  *

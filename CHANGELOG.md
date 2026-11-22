@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Windows: built with Info-ZIP's own MinGW port instead of Cosmopolitan.
+
 ### Fixed
 
 - The ppc64le and riscv64 binaries now have ZIP64 and large-file support
