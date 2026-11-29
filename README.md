@@ -52,9 +52,11 @@ The [Releases](https://github.com/unpins/zip/releases) page has standalone binar
 
 ## Build notes
 
-- Info-ZIP ships four separate executables; they are post-linked into a single
-  multicall `zip` binary (`zipcloak`, `zipnote`, `zipsplit` dispatch by
-  `argv[0]`). Without an installed alias, run them as `zip zipnote …` etc.
+- Info-ZIP ships four separate executables; here they are one `zip` binary.
+  Without the installed commands, run the others as
+  `zip --unpin-program=zipnote …` (likewise `zipcloak`, `zipsplit`).
+- **Not included:** bzip2 compression (`-Z bzip2`); nixpkgs builds zip without
+  bzip2.
 - **ZIP64 / large files forced on.** Info-ZIP's `configure` grants large-file
   support only if it can *run* a probe, which a cross build can't, so it is set
   unconditionally (every target has a 64-bit `off_t`).
