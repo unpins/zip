@@ -14,6 +14,7 @@
   outputs = { self, unpins-lib }:
     let
       ulib = unpins-lib.lib;
+      entryUnzip = ulib.multicallEntrySym { name = "unzip"; program = "unzip"; };
       programs = [
         { name = "zip"; }
         { name = "zipnote"; }
@@ -36,6 +37,14 @@
       multicall = {
         inherit programs;
         windows = true;
+        # `zip -T` tests the new archive with `unzip -t`: the binary carries
+        # unzip for it, which patches/unzip-inprocess.patch runs in a forked
+        # child. Windows (no fork) still looks for an `unzip` program.
+        hiddenModules = pkgs: [{
+          package = "unzip";
+          build = ulib.unpinUnzip pkgs;
+          programs = [{ name = "unzip"; }];
+        }];
       };
       # zip builds no shared lib, so no --disable-shared dance is needed on
       # darwin.
@@ -46,6 +55,16 @@
       # always 64-bit, so the probe's answer is known: set it outright.
       build = pkgs: pkgs.pkgsStatic.zip.overrideAttrs (o: {
         NIX_CFLAGS_COMPILE = (o.NIX_CFLAGS_COMPILE or "") + " -DLARGE_FILE_SUPPORT";
+        patches = (o.patches or [ ]) ++ [ ./patches/unzip-inprocess.patch ];
+        # The entry exists only in the fold, so zip.o is recompiled with it
+        # after the ordinary link, and `zip` dated past it so `make install`
+        # does not relink against the undefined entry.
+        postBuild = (o.postBuild or "") + ''
+          rm -f zip.o
+          eval make -f unix/Makefile zip.o \
+            $(sed 's/CFLAGS="/CFLAGS="-DUNPIN_ENTRY_UNZIP=${entryUnzip} /' flags)
+          touch zip
+        '';
       });
       windowsBuild = import ./mingw.nix { inherit ulib; };
     };

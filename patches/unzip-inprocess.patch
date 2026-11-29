@@ -1,0 +1,65 @@
+--- a/zip.c
++++ b/zip.c
+@@ -67,6 +67,15 @@
+ # include "bzlib.h"
+ #endif
+ 
++#ifdef UNPIN_ENTRY_UNZIP
++#include <sys/wait.h>
++#include <unistd.h>
++#ifndef NSIG
++#  define NSIG 65
++#endif
++extern int UNPIN_ENTRY_UNZIP(int, char **, char **);
++#endif
++
+ #define MAXCOM 256      /* Maximum one-line comment size */
+ 
+ 
+@@ -1593,6 +1602,36 @@
+     unzip_path = NULL;
+ 
+   } else {
++#ifdef UNPIN_ENTRY_UNZIP
++    /* The multicall binary carries unzip: `unzip -t [-qq] zipname` runs in a
++       forked child, as the shell would -- caught signals (zip's SIGINT
++       cleanup) back to the default.  */
++    char *uargv[5];
++    int uargc = 0, st, sig;
++    pid_t pid;
++
++    uargv[uargc++] = "unzip";
++    uargv[uargc++] = "-t";
++    if (!verbose) uargv[uargc++] = "-qq";
++    uargv[uargc++] = zipname;
++    uargv[uargc] = NULL;
++    free(qzipname);
++    fflush(NULL);
++    pid = fork();
++    if (pid == 0) {
++      for (sig = 1; sig < NSIG; sig++) {
++        struct sigaction sa;
++        if (sigaction(sig, NULL, &sa) == 0 &&
++            sa.sa_handler != SIG_DFL && sa.sa_handler != SIG_IGN)
++          signal(sig, SIG_DFL);
++      }
++      /* exit, not _exit: unzip's stdio flushes at exit.  */
++      exit(UNPIN_ENTRY_UNZIP(uargc, uargv, NULL));
++    }
++    result = pid == -1 || waitpid(pid, &st, 0) != pid ||
++             !WIFEXITED(st) || WEXITSTATUS(st) != 0;
++    goto tested;
++#endif
+     if ((cmd = malloc(20 + strlen(qzipname))) == NULL) {
+       ziperr(ZE_MEM, "building command string for testing archive");
+     }
+@@ -1618,6 +1657,9 @@
+ # endif /* def VMS */
+   free(cmd);
+   cmd = NULL;
++#ifdef UNPIN_ENTRY_UNZIP
++tested:
++#endif
+   if (result) {
+ #endif /* ?((MSDOS && !__GO32__) || __human68k__) */
+ 
