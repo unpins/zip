@@ -8,6 +8,9 @@
 
 ### Fixed
 
+- Linux and macOS: `zip -T` tests the archive with the unzip inside this
+  binary. It used to run an `unzip` program through the shell and failed
+  without one.
 - The ppc64le and riscv64 binaries now have ZIP64 and large-file support
   (`zip -v` lists `ZIP64_SUPPORT`); before, they could not create archives or
   entries past 4 GiB.
