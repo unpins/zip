@@ -39,10 +39,11 @@
         windows = true;
         # `zip -T` tests the new archive with `unzip -t`: the binary carries
         # unzip for it, which patches/unzip-inprocess.patch runs in a forked
-        # child. Windows (no fork) still looks for an `unzip` program.
+        # child, or in this process on Windows (no fork).
         hiddenModules = pkgs: [{
           package = "unzip";
           build = ulib.unpinUnzip pkgs;
+          windowsBuild = ulib.unpinUnzipWindows;
           programs = [{ name = "unzip"; }];
         }];
       };
@@ -66,6 +67,6 @@
           touch zip
         '';
       });
-      windowsBuild = import ./mingw.nix { inherit ulib; };
+      windowsBuild = import ./mingw.nix { inherit entryUnzip; };
     };
 }

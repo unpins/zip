@@ -1,14 +1,16 @@
 --- a/zip.c
 +++ b/zip.c
-@@ -67,6 +67,15 @@
+@@ -67,6 +67,17 @@
  # include "bzlib.h"
  #endif
  
 +#ifdef UNPIN_ENTRY_UNZIP
++#ifndef _WIN32
 +#include <sys/wait.h>
 +#include <unistd.h>
 +#ifndef NSIG
 +#  define NSIG 65
++#endif
 +#endif
 +extern int UNPIN_ENTRY_UNZIP(int, char **, char **);
 +#endif
@@ -16,7 +18,38 @@
  #define MAXCOM 256      /* Maximum one-line comment size */
  
  
-@@ -1593,6 +1602,36 @@
+@@ -1508,6 +1519,22 @@
+     unzip_path = NULL;
+     free(cmd);
+   } else {
++#ifdef UNPIN_ENTRY_UNZIP
++    /* The binary carries unzip, and with no fork here it runs in this
++       process: `unzip -t[qq] zipname`, on the temporary archive zip renames
++       only after the test.  unzip restores the signals it catches; its fatal
++       exits (no memory, I/O, ^C) end zip too, the original untouched.  */
++    char *uargv[4];
++
++    uargv[0] = "unzip";
++    uargv[1] = verbose ? "-t" : "-tqq";
++    uargv[2] = zipname;
++    uargv[3] = NULL;
++    fflush(NULL);
++    status = UNPIN_ENTRY_UNZIP(3, uargv, NULL);
++    fflush(NULL);
++  }
++#else
+     /* Here is where we need to check for the version of unzip the user
+      * has.  If creating a Zip64 archive need UnZip 6 or may fail.
+      */
+@@ -1548,6 +1575,7 @@
+     }
+   }
+ # endif /* ?__human68k__ */
++#endif /* UNPIN_ENTRY_UNZIP */
+   free(zipnam);
+   if (status != 0) {
+ 
+@@ -1593,6 +1621,36 @@
      unzip_path = NULL;
  
    } else {
@@ -53,7 +86,7 @@
      if ((cmd = malloc(20 + strlen(qzipname))) == NULL) {
        ziperr(ZE_MEM, "building command string for testing archive");
      }
-@@ -1618,6 +1657,9 @@
+@@ -1618,6 +1676,9 @@
  # endif /* def VMS */
    free(cmd);
    cmd = NULL;

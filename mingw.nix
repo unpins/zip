@@ -1,7 +1,7 @@
 # zip for windows-x86_64 through Info-ZIP's own MinGW makefile
 # (win32/makefile.gcc), with nixpkgs' patches. Its four programs are folded
 # into one binary by the engine, as on the other targets.
-{ ulib }:
+{ entryUnzip }:
 pkgs:
 let
   cross = pkgs.pkgsCross.mingwW64;
@@ -13,6 +13,7 @@ cross.stdenv.mkDerivation {
   patches = pkgs.zip.patches ++ [
     ./patches/mingw-windows-h-before-cr.patch
     ./patches/mingw-fseeki64.patch
+    ./patches/unzip-inprocess.patch
   ];
 
   strictDeps = true;
@@ -31,6 +32,12 @@ cross.stdenv.mkDerivation {
   # fold) reads only the separated `-o <file>`.
   preBuild = ''
     makeFlagsArray+=("LDFLAGS=-o \$@ -s")
+  '';
+  # As on the other targets: zip.o again with the entry only the fold defines.
+  postBuild = ''
+    rm -f zip.o
+    make -f win32/makefile.gcc $makeFlags "''${makeFlagsArray[@]}" \
+      LOCAL_ZIP="-DNO_ASM -DUNPIN_ENTRY_UNZIP=${entryUnzip}" zip.o
   '';
 
   installPhase = ''
