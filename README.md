@@ -63,6 +63,5 @@ The [Releases](https://github.com/unpins/zip/releases) page has standalone binar
 - **`zip -T`** tests the new archive with the `unzip` this binary carries, so
   no `unzip` on the system is used or needed. `-TT <command>` runs the command
   given.
-- **Windows** is built with Info-ZIP's own MinGW makefile (`win32/makefile.gcc`).
 - **Tests:** Info-ZIP zip ships no automated `make check` suite, so there is nothing to wire; the release smoke test runs `zip -v`.
 
